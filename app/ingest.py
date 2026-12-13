@@ -60,12 +60,13 @@ def parse(name, data, step, mapping):
             if (stamp.minute % step or stamp.second or stamp.microsecond or not value.is_finite()
                     or value < 0 or value >= 10**12 or value != value.quantize(Decimal("0.000001"))):
                 raise ValueError
-            parts = groups[str(meter).strip(),stamp.replace(minute=0)]
-            if stamp.minute in parts:
-                raise ValueError
-            parts[stamp.minute] = value
         except Exception as exc:
-            raise ValueError(f"Строка {line}: проверьте точку, время с поясом, расход и повторы.") from exc
+            raise ValueError(f"Строка {line}: проверьте точку, время с поясом, расход.") from exc
+        code = str(meter).strip()
+        parts = groups[code, stamp.replace(minute=0)]
+        if stamp.minute in parts:
+            raise ValueError(f"Строка {line}: повтор интервала {code}, {stamp.isoformat()}.")
+        parts[stamp.minute] = value
     if not groups:
         raise ValueError("Файл не содержит измерений.")
     values = {}
