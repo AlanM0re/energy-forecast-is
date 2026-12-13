@@ -16,6 +16,7 @@ from PySide6.QtGui import (
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QComboBox,
     QDateEdit,
     QFrame,
     QHBoxLayout,
@@ -173,8 +174,29 @@ def metric(title, value, note, key, color=BLUE):
     return f
 
 
+def chevron(field):
+    p = QPainter(field)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(QPen(QColor(MUTED), 1.6, Qt.SolidLine, Qt.RoundCap))
+    x, y = field.width() - 15, field.height() / 2
+    p.drawLine(QPointF(x - 4, y - 2), QPointF(x, y + 2))
+    p.drawLine(QPointF(x, y + 2), QPointF(x + 4, y - 2))
+
+
+class Choice(QComboBox):
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        chevron(self)
+
+
+class DateField(QDateEdit):
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        chevron(self)
+
+
 def date_field(d):
-    w = QDateEdit(QDate(d.year, d.month, d.day))
+    w = DateField(QDate(d.year, d.month, d.day))
     w.setDisplayFormat("dd.MM.yyyy")
     w.setCalendarPopup(True)
     w.setMinimumWidth(132)
@@ -303,6 +325,14 @@ class Chart(QWidget):
                     path.moveTo(x(i), y(v))
                 else:
                     path.lineTo(x(i), y(v))
+        # Show measured points even where the forecast line almost coincides.
+        for name, color, values in self.series:
+            if name == "Факт":
+                p.setPen(QPen(QColor("#ffffff"), 1.2))
+                p.setBrush(QColor(color))
+                for i, v in enumerate(values):
+                    if v is not None:
+                        p.drawEllipse(QPointF(x(i), y(v)), 3.2, 3.2)
         if self.hover is not None:
             i = self.hover
             p.setPen(QPen(QColor("#a1b3c9"), 1, Qt.DashLine))
@@ -325,7 +355,9 @@ class Chart(QWidget):
             ),
         )
         i = self.hover
-        s = [self.ticks[i]] + [f"{name}   {number(values[i])} кВт·ч" for name, _, values in self.series]
+        s = [self.ticks[i]] + [
+            f"{name}   {number(values[i], 3)} кВт·ч" for name, _, values in self.series
+        ]
         QToolTip.showText(event.globalPosition().toPoint(), "\n".join(s), self)
         self.update()
 

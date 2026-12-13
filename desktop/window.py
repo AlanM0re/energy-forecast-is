@@ -8,7 +8,6 @@ from PySide6.QtCore import QObject, QRunnable, QSize, Qt, QThreadPool, Signal, S
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QButtonGroup,
-    QComboBox,
     QDialog,
     QFileDialog,
     QFormLayout,
@@ -35,6 +34,7 @@ from .widgets import (
     SKY,
     STYLES,
     Chart,
+    Choice,
     button,
     card,
     date_field,
@@ -263,7 +263,7 @@ class Window(QMainWindow):
         self.box.setContentsMargins(27, 24, 27, 24)
         self.box.setSpacing(16)
         title = label(PAGES[idx][2], 25, NAVY, 650)
-        self.choose = QComboBox()
+        self.choose = Choice()
         self.choose.setFixedWidth(231)
         for m in self.meters:
             self.choose.addItem(m["id"] + "  ·  " + m["name"], m["id"])
@@ -488,7 +488,7 @@ class Window(QMainWindow):
                 True,
             )
         )
-        self.step = QComboBox()
+        self.step = Choice()
         self.step.addItem("60 минут", 60)
         self.step.addItem("30 минут", 30)
         b.addLayout(
@@ -893,4 +893,15 @@ class Window(QMainWindow):
             b.addWidget(label(title, 16, NAVY, 600))
             b.addWidget(label(desc, 14, MUTED, 400, True))
             self.box.addWidget(f)
+        notices = data.ROOT / "desktop/ThirdPartyNotices.txt"
+        if notices.exists():
+            self.box.addWidget(
+                button(
+                    "Сохранить сведения о компонентах",
+                    lambda: self.save(notices.name, "TXT (*.txt)", notices.read_bytes),
+                    "text",
+                ),
+                0,
+                Qt.AlignLeft,
+            )
         self.box.addStretch()
