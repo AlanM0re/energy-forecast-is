@@ -3,6 +3,8 @@ import io
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
+
 from datetime import date
 from pathlib import Path
 from fastapi.testclient import TestClient
@@ -22,6 +24,8 @@ from app.forecasting import metrics
 
 class Scenario(unittest.TestCase):
     def test_operator(self):
+        # Другой тест мог импортировать app.store до установки ENERGY_DATA.
+        self.enterContext(patch("app.store.DATA", Path(TEST_DIR.name)))
         init()
         with session() as db:
             if db.rows("SELECT id FROM import_batch"):

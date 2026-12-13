@@ -12,7 +12,7 @@ from . import forecasting as calc
 from .ingest import ingest
 from .store import session, uid, valid
 
-app=FastAPI(title="Электропотребление",version="1.0")
+app=FastAPI(title="Электропотребление",version="2.0")
 basic=HTTPBasic()
 
 @app.exception_handler(ValueError)
