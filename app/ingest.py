@@ -21,7 +21,7 @@ def read_table(name, data):
                 raise ValueError("Слишком большой объём распакованных данных.")
         book = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
         try:
-            yield from book.active.values
+            yield from book.worksheets[0].values
         finally:
             book.close()
     else:
