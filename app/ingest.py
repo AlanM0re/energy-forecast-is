@@ -73,7 +73,9 @@ def parse(name, data, step, mapping):
     hours = defaultdict(list)
     for key, parts in groups.items():
         if len(parts) != 60 // step:
-            raise ValueError(f"Неполная пара получасов: {key}.")
+            code, hour = key
+            missing = hour.replace(minute=30 if 0 in parts else 0)
+            raise ValueError(f"Точка {code}: отсутствует интервал {missing.isoformat()}.")
         amount = sum(parts.values())
         if amount >= 10**12:
             raise ValueError("Часовой расход превышает допустимую разрядность.")
