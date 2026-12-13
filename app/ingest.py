@@ -14,7 +14,11 @@ COLUMNS = ["meter_id", "timestamp", "consumption_kwh"]
 
 def read_table(name, data):
     if Path(name).suffix.lower() == ".csv":
-        yield from csv.reader(io.StringIO(data.decode("utf-8-sig")))
+        reader = csv.reader(io.StringIO(data.decode("utf-8-sig"), newline=""), strict=True)
+        try:
+            yield from reader
+        except csv.Error as exc:
+            raise ValueError(f"Строка {reader.line_num}: проверьте кавычки в CSV.") from exc
     elif Path(name).suffix.lower() == ".xlsx":
         with ZipFile(io.BytesIO(data)) as archive:
             if sum(rec.file_size for rec in archive.infolist()) > 60_000_000:
