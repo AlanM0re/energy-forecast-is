@@ -14,7 +14,11 @@ COLUMNS = ["meter_id", "timestamp", "consumption_kwh"]
 
 def read_table(name, data):
     if Path(name).suffix.lower() == ".csv":
-        yield from csv.reader(io.StringIO(data.decode("utf-8-sig")))
+        stream = io.StringIO(data.decode("utf-8-sig"), newline="")
+        header = stream.readline()
+        stream.seek(0)
+        delimiter = max((",", ";"), key=lambda d: len(next(csv.reader([header], delimiter=d), [])))
+        yield from csv.reader(stream, delimiter=delimiter)
     elif Path(name).suffix.lower() == ".xlsx":
         with ZipFile(io.BytesIO(data)) as archive:
             if sum(rec.file_size for rec in archive.infolist()) > 60_000_000:
