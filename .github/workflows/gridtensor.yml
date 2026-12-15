@@ -1,0 +1,71 @@
+name: GridTensor for Windows
+on:
+  push:
+    branches: [gridtensor/windows]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt scipy==1.17.0
+      - name: Verify the forecasting engine
+        run: python -m unittest discover -s tests -v
+      - name: Build and verify the Windows executable
+        run: ./desktop/build.ps1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: GridTensor-win64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 10
+
+  release:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/gridtensor/windows' && startsWith(github.event.head_commit.message, 'Release GridTensor 1.0.0')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: GridTensor-win64
+          path: dist
+      - name: Publish the tested binary
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tr -d '\r' < GridTensor.exe.sha256 | sha256sum --check
+          cat > notes.md <<'NOTES'
+          ## GridTensor 1.0.0 · Windows x64
+
+          Скачайте **GridTensor.exe** и запустите двойным щелчком. Устанавливать Python и PostgreSQL не требуется. EXE без цифровой подписи.
+
+          Первым откроется учебный пример с измерениями за 94 дня. Для проверки выберите **Прогноз → 05.04.2026 → Рассчитать**. Данные пользователя хранятся отдельно в режиме **Мои данные**.
+
+          [Пошаговая инструкция и формат таблицы](https://github.com/AlanM0re/energy-forecast-is/blob/gridtensor-v1.0.0/README.md)
+
+          Файл GridTensor.exe.sha256 содержит контрольную сумму. Сведения о сторонних компонентах включены в ThirdPartyNotices.txt.
+          NOTES
+          gh release create gridtensor-v1.0.0 GridTensor.exe GridTensor.exe.sha256 ThirdPartyNotices.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "GridTensor 1.0.0 · Windows x64" --notes-file notes.md
+          gh release view gridtensor-v1.0.0 --repo "$GITHUB_REPOSITORY" --json url,assets,tagName

@@ -3,3 +3,7 @@
 var/
 __pycache__/
 *.pyc
+build/
+dist/
+*.spec
+.ruff_cache/
